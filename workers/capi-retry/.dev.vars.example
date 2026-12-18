@@ -1,0 +1,10 @@
+# Copy this file to `workers/capi-retry/.dev.vars` for local cron worker testing (`npm run dev:cron`).
+# NEVER commit `.dev.vars` to version control.
+
+TURSO_URL=https://your-db-name-your-org.aws-ap-south-1.turso.io
+TURSO_TOKEN=your_turso_jwt_token_here
+META_PIXEL_ID=123456789012345
+META_ACCESS_TOKEN=your_meta_conversions_api_access_token_here
+
+# Optional: Meta Events Manager -> Test Events code (omit or leave blank in production)
+TEST_EVENT_CODE=

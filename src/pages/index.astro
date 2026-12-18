@@ -1,0 +1,1352 @@
+---
+import { PRODUCT_CONFIG, calculateOrderTotals } from '../config/product.ts';
+
+// Prerendered static landing page (Astro default `output: 'static'`).
+// Zero Worker invocations on page views — served directly from Cloudflare Static Assets.
+const pixelId =
+  (import.meta.env.PUBLIC_META_PIXEL_ID ??
+    process.env.PUBLIC_META_PIXEL_ID ??
+    process.env.META_PIXEL_ID ??
+    '').trim();
+
+const initialTotals = calculateOrderTotals(
+  PRODUCT_CONFIG,
+  1,
+  PRODUCT_CONFIG.defaultShippingKey
+);
+
+const discountPercent =
+  PRODUCT_CONFIG.compareAtPrice > PRODUCT_CONFIG.unitPrice
+    ? Math.round(
+        ((PRODUCT_CONFIG.compareAtPrice - PRODUCT_CONFIG.unitPrice) /
+          PRODUCT_CONFIG.compareAtPrice) *
+          100
+      )
+    : 0;
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{PRODUCT_CONFIG.name} — Cash on Delivery</title>
+    <meta
+      name="description"
+      content={`${PRODUCT_CONFIG.name}: ${PRODUCT_CONFIG.subtitle}. Fast nationwide Cash on Delivery.`}
+    />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+
+    {/* Meta Pixel Base Code + PageView + fbclid -> _fbc Cookie Persistence */}
+    <script is:inline define:vars={{ pixelId }}>
+      (function () {
+        // 1. If visitor arrived with ?fbclid=..., persist _fbc cookie (90-day expiry per Meta spec)
+        //    so both browser Pixel and server Conversions API receive matching click attribution.
+        try {
+          var params = new URLSearchParams(window.location.search);
+          var fbclid = params.get('fbclid');
+          var hasFbc = /(?:^|;\s*)_fbc=/.test(document.cookie);
+          if (fbclid && /^[A-Za-z0-9._\-~]+$/.test(fbclid) && !hasFbc) {
+            var fbcVal = 'fb.1.' + Date.now() + '.' + fbclid;
+            var expires = new Date(Date.now() + 90 * 24 * 60 * 60 * 1000).toUTCString();
+            document.cookie =
+              '_fbc=' + encodeURIComponent(fbcVal) + '; expires=' + expires + '; path=/; SameSite=Lax';
+          }
+        } catch (_err) {
+          // Ignore storage/cookie restrictions in strict privacy modes
+        }
+
+        // 2. Initialize Meta Pixel only when a Pixel ID is configured at build time
+        if (!pixelId) return;
+
+        !(function (f, b, e, v, n, t, s) {
+          if (f.fbq) return;
+          n = f.fbq = function () {
+            n.callMethod ? n.callMethod.apply(n, arguments) : n.queue.push(arguments);
+          };
+          if (!f._fbq) f._fbq = n;
+          n.push = n;
+          n.loaded = !0;
+          n.version = '2.0';
+          n.queue = [];
+          t = b.createElement(e);
+          t.async = !0;
+          t.src = v;
+          s = b.getElementsByTagName(e)[0];
+          s.parentNode.insertBefore(t, s);
+        })(window, document, 'script', 'https://connect.facebook.net/en_US/fbevents.js');
+
+        window.fbq('init', pixelId);
+        window.fbq('track', 'PageView');
+      })();
+    </script>
+    {
+      pixelId && (
+        <noscript>
+          <img
+            height="1"
+            width="1"
+            style="display:none"
+            alt=""
+            src={`https://www.facebook.com/tr?id=${encodeURIComponent(pixelId)}&ev=PageView&noscript=1`}
+          />
+        </noscript>
+      )
+    }
+  </head>
+
+  <body>
+    <a class="skip-link" href="#order">Skip to order form</a>
+
+    {/* Top Announcement Bar */}
+    <div class="topbar" role="region" aria-label="Delivery announcement">
+      <div class="container topbar-inner">
+        <span>Cash on Delivery Nationwide</span>
+        <span class="dot" aria-hidden="true">•</span>
+        <span>Pay Only After Receiving Your Order</span>
+      </div>
+    </div>
+
+    <main>
+      {/* Hero Section */}
+      <section class="hero">
+        <div class="container hero-grid">
+          <div class="hero-visual" aria-hidden="true">
+            <div class="product-card-visual">
+              {discountPercent > 0 && <span class="badge-discount">Save {discountPercent}%</span>}
+              <div class="book-mockup">
+                <div class="book-spine"></div>
+                <div class="book-cover">
+                  <span class="book-tag">PRACTICAL PLAYBOOK</span>
+                  <span class="book-title">{PRODUCT_CONFIG.name}</span>
+                  <span class="book-edition">Hardcover Edition</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="hero-copy">
+            <div class="rating-pill" aria-label="Rated 4.8 out of 5 by over 2,500 customers">
+              <span class="stars" aria-hidden="true">★★★★★</span>
+              <span><strong>4.8/5</strong> from 2,500+ verified buyers</span>
+            </div>
+
+            <h1>{PRODUCT_CONFIG.name}</h1>
+            <p class="subtitle">{PRODUCT_CONFIG.subtitle}</p>
+
+            <ul class="value-list">
+              <li>
+                <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                  <path
+                    fill-rule="evenodd"
+                    d="M16.704 4.153a.75.75 0 0 1 .143 1.052l-8 10.5a.75.75 0 0 1-1.127.075l-4.5-4.5a.75.75 0 0 1 1.06-1.06l3.894 3.893 7.48-9.817a.75.75 0 0 1 1.05-.143Z"
+                    clip-rule="evenodd"
+                  />
+                </svg>
+                <span>Step-by-step cash-flow system built for F-Commerce founders</span>
+              </li>
+              <li>
+                <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                  <path
+                    fill-rule="evenodd"
+                    d="M16.704 4.153a.75.75 0 0 1 .143 1.052l-8 10.5a.75.75 0 0 1-1.127.075l-4.5-4.5a.75.75 0 0 1 1.06-1.06l3.894 3.893 7.48-9.817a.75.75 0 0 1 1.05-.143Z"
+                    clip-rule="evenodd"
+                  />
+                </svg>
+                <span>Stop ad-spend leaks, track real net profit, and pay yourself first</span>
+              </li>
+              <li>
+                <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                  <path
+                    fill-rule="evenodd"
+                    d="M16.704 4.153a.75.75 0 0 1 .143 1.052l-8 10.5a.75.75 0 0 1-1.127.075l-4.5-4.5a.75.75 0 0 1 1.06-1.06l3.894 3.893 7.48-9.817a.75.75 0 0 1 1.05-.143Z"
+                    clip-rule="evenodd"
+                  />
+                </svg>
+                <span>100% Cash on Delivery — inspect at your doorstep before paying</span>
+              </li>
+            </ul>
+
+            <div class="price-box">
+              <div class="price-current">
+                <span class="currency">{PRODUCT_CONFIG.currencySymbol}</span>
+                <span class="amount">{PRODUCT_CONFIG.unitPrice}</span>
+              </div>
+              {
+                PRODUCT_CONFIG.compareAtPrice > PRODUCT_CONFIG.unitPrice && (
+                  <div class="price-compare">
+                    <span>Regular {PRODUCT_CONFIG.currencySymbol}{PRODUCT_CONFIG.compareAtPrice}</span>
+                  </div>
+                )
+              }
+            </div>
+
+            <a class="cta-primary" href="#order">
+              Order Now — Cash on Delivery
+            </a>
+          </div>
+        </div>
+      </section>
+
+      {/* Benefits Strip */}
+      <section class="benefits" aria-label="Why order from us">
+        <div class="container benefits-grid">
+          <div class="benefit-item">
+            <h2>Fast Home Delivery</h2>
+            <p>1–2 days inside Dhaka, 2–3 days nationwide via courier.</p>
+          </div>
+          <div class="benefit-item">
+            <h2>Zero Upfront Risk</h2>
+            <p>No card needed. Pay cash to the delivery rider upon arrival.</p>
+          </div>
+          <div class="benefit-item">
+            <h2>Easy Copy Customization</h2>
+            <p>Edit product details in one config file (<code>src/config/product.ts</code>).</p>
+          </div>
+        </div>
+      </section>
+
+      {/* Order Form Section */}
+      <section id="order" class="order-section" aria-labelledby="order-heading">
+        <div class="container order-container">
+          <div class="order-card">
+            <div class="order-header">
+              <h2 id="order-heading">Complete Your Order</h2>
+              <p>Fill out your delivery details below. We will confirm by phone before dispatch.</p>
+            </div>
+
+            {/* Error Banner */}
+            <div
+              id="form-error"
+              class="alert alert-error"
+              role="alert"
+              aria-live="assertive"
+              hidden
+            ></div>
+
+            {/* Success Confirmation Panel (shown after order succeeds) */}
+            <div
+              id="order-success"
+              class="success-panel"
+              role="status"
+              aria-live="polite"
+              hidden
+            >
+              <div class="success-icon" aria-hidden="true">✓</div>
+              <h3>Order Confirmed!</h3>
+              <p>
+                Thank you! Your order has been saved and our team will call you shortly to confirm
+                dispatch.
+              </p>
+              <dl class="receipt-grid">
+                <div>
+                  <dt>Order Reference</dt>
+                  <dd id="receipt-order-id">—</dd>
+                </div>
+                <div>
+                  <dt>Total Payable (Cash on Delivery)</dt>
+                  <dd id="receipt-total">—</dd>
+                </div>
+              </dl>
+              <button type="button" id="reset-order-btn" class="btn-secondary">
+                Place Another Order
+              </button>
+            </div>
+
+            {/* Order Form */}
+            <form
+              id="order-form"
+              action="/api/orders"
+              method="POST"
+              novalidate
+              data-unit-price={PRODUCT_CONFIG.unitPrice}
+              data-currency={PRODUCT_CONFIG.currency}
+              data-currency-symbol={PRODUCT_CONFIG.currencySymbol}
+              data-product-id={PRODUCT_CONFIG.id}
+              data-product-name={PRODUCT_CONFIG.name}
+            >
+              {/* Hidden Honeypot Field for Bots — humans & screen readers ignore this */}
+              <div class="hp-field" aria-hidden="true">
+                <label for="website-hp">Leave this field empty</label>
+                <input
+                  type="text"
+                  id="website-hp"
+                  name="website"
+                  tabindex="-1"
+                  autocomplete="off"
+                />
+              </div>
+
+              {/* Hidden Tracking Context Populated by Client Script */}
+              <input type="hidden" name="fbclid" id="input-fbclid" value="" />
+              <input type="hidden" name="pageUrl" id="input-page-url" value="" />
+              <input type="hidden" name="utm_source" id="input-utm-source" value="" />
+              <input type="hidden" name="utm_medium" id="input-utm-medium" value="" />
+              <input type="hidden" name="utm_campaign" id="input-utm-campaign" value="" />
+              <input type="hidden" name="utm_term" id="input-utm-term" value="" />
+              <input type="hidden" name="utm_content" id="input-utm-content" value="" />
+              <input type="hidden" name="referrer" id="input-referrer" value="" />
+
+              <div class="form-grid-two">
+                <div class="field">
+                  <label for="field-name">
+                    Full Name <span class="req" aria-hidden="true">*</span>
+                  </label>
+                  <input
+                    id="field-name"
+                    name="name"
+                    type="text"
+                    required
+                    minlength="2"
+                    maxlength="120"
+                    autocomplete="name"
+                    placeholder="e.g. Tanvir Ahmed"
+                  />
+                </div>
+
+                <div class="field">
+                  <label for="field-phone">
+                    Mobile Number <span class="req" aria-hidden="true">*</span>
+                  </label>
+                  <input
+                    id="field-phone"
+                    name="phone"
+                    type="tel"
+                    inputmode="tel"
+                    required
+                    maxlength="20"
+                    autocomplete="tel"
+                    placeholder="017XXXXXXXX"
+                  />
+                </div>
+              </div>
+
+              <div class="field">
+                <label for="field-address">
+                  Full Delivery Address <span class="req" aria-hidden="true">*</span>
+                </label>
+                <textarea
+                  id="field-address"
+                  name="address"
+                  rows="3"
+                  required
+                  minlength="5"
+                  maxlength="500"
+                  autocomplete="street-address"
+                  placeholder="House / Road / Area, Thana/Upazila, District"
+                ></textarea>
+              </div>
+
+              <div class="form-grid-two">
+                <div class="field">
+                  <label for="field-email">
+                    Email Address <span class="optional">(Optional)</span>
+                  </label>
+                  <input
+                    id="field-email"
+                    name="email"
+                    type="email"
+                    inputmode="email"
+                    maxlength="254"
+                    autocomplete="email"
+                    placeholder="you@example.com"
+                  />
+                </div>
+
+                <div class="field">
+                  <label for="field-quantity">Quantity</label>
+                  <div class="qty-control">
+                    <button
+                      type="button"
+                      id="qty-minus"
+                      class="qty-btn"
+                      aria-label="Decrease quantity"
+                    >
+                      −
+                    </button>
+                    <input
+                      id="field-quantity"
+                      name="quantity"
+                      type="number"
+                      inputmode="numeric"
+                      min="1"
+                      max="20"
+                      value="1"
+                      required
+                    />
+                    <button
+                      type="button"
+                      id="qty-plus"
+                      class="qty-btn"
+                      aria-label="Increase quantity"
+                    >
+                      +
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <fieldset class="shipping-fieldset">
+                <legend>Delivery Zone</legend>
+                <div class="shipping-options">
+                  {
+                    PRODUCT_CONFIG.shippingOptions.map((option) => (
+                      <label class="shipping-card">
+                        <input
+                          type="radio"
+                          name="shipping"
+                          value={option.key}
+                          data-shipping-cost={option.cost}
+                          checked={option.key === PRODUCT_CONFIG.defaultShippingKey}
+                        />
+                        <span class="shipping-info">
+                          <span class="shipping-title">{option.label}</span>
+                          <span class="shipping-sub">{option.sublabel}</span>
+                        </span>
+                        <span class="shipping-price">
+                          {PRODUCT_CONFIG.currencySymbol}
+                          {option.cost}
+                        </span>
+                      </label>
+                    ))
+                  }
+                </div>
+              </fieldset>
+
+              {/*
+                Optional Cloudflare Turnstile slot:
+                When enabling Turnstile, add `<div class="cf-turnstile" data-sitekey="YOUR_SITE_KEY"></div>`
+                here and uncomment verification in `src/pages/api/orders.ts`.
+              */}
+
+              {/* Live Order Summary */}
+              <div class="summary-box" aria-live="polite">
+                <div class="summary-row">
+                  <span>
+                    {PRODUCT_CONFIG.name} × <span id="summary-qty">1</span>
+                  </span>
+                  <span id="summary-subtotal">
+                    {PRODUCT_CONFIG.currencySymbol}{initialTotals.subtotal}
+                  </span>
+                </div>
+                <div class="summary-row">
+                  <span>Delivery Charge</span>
+                  <span id="summary-shipping">
+                    {PRODUCT_CONFIG.currencySymbol}{initialTotals.shippingCost}
+                  </span>
+                </div>
+                <div class="summary-row summary-total">
+                  <span>Total (Cash on Delivery)</span>
+                  <span id="summary-total">
+                    {PRODUCT_CONFIG.currencySymbol}{initialTotals.totalValue}
+                  </span>
+                </div>
+              </div>
+
+              <button type="submit" id="submit-btn" class="submit-btn">
+                <span id="submit-label">
+                  Place Order — {PRODUCT_CONFIG.currencySymbol}
+                  {initialTotals.totalValue}
+                </span>
+              </button>
+
+              <p class="form-footnote">
+                🔒 Your information is encrypted and used strictly to deliver your order.
+              </p>
+            </form>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <div class="container footer-inner">
+        <p>© {new Date().getFullYear()} {PRODUCT_CONFIG.name}. All rights reserved.</p>
+      </div>
+    </footer>
+
+    <script is:inline>
+      (function () {
+        var form = document.getElementById('order-form');
+        if (!form) return;
+
+        var submitBtn = document.getElementById('submit-btn');
+        var submitLabel = document.getElementById('submit-label');
+        var errorBanner = document.getElementById('form-error');
+        var successPanel = document.getElementById('order-success');
+        var receiptOrderId = document.getElementById('receipt-order-id');
+        var receiptTotal = document.getElementById('receipt-total');
+        var resetBtn = document.getElementById('reset-order-btn');
+
+        var qtyInput = document.getElementById('field-quantity');
+        var qtyMinus = document.getElementById('qty-minus');
+        var qtyPlus = document.getElementById('qty-plus');
+
+        var summaryQty = document.getElementById('summary-qty');
+        var summarySubtotal = document.getElementById('summary-subtotal');
+        var summaryShipping = document.getElementById('summary-shipping');
+        var summaryTotal = document.getElementById('summary-total');
+
+        var unitPrice = Number(form.dataset.unitPrice || '0');
+        var currencySymbol = form.dataset.currencySymbol || '';
+        var productId = form.dataset.productId || '';
+        var productName = form.dataset.productName || '';
+        var configuredCurrency = form.dataset.currency || 'BDT';
+
+        var isSubmitting = false;
+        var checkoutTracked = false;
+        var firedOrderIds = {};
+
+        // Populate hidden tracking inputs from current URL & referrer
+        try {
+          var params = new URLSearchParams(window.location.search);
+          var setVal = function (id, val) {
+            var el = document.getElementById(id);
+            if (el && val) el.value = val;
+          };
+          setVal('input-fbclid', params.get('fbclid'));
+          setVal('input-page-url', window.location.href);
+          setVal('input-utm-source', params.get('utm_source'));
+          setVal('input-utm-medium', params.get('utm_medium'));
+          setVal('input-utm-campaign', params.get('utm_campaign'));
+          setVal('input-utm-term', params.get('utm_term'));
+          setVal('input-utm-content', params.get('utm_content'));
+          setVal('input-referrer', document.referrer);
+        } catch (_e) {}
+
+        function getClampedQty() {
+          var raw = parseInt(qtyInput ? qtyInput.value : '1', 10);
+          if (!Number.isFinite(raw) || raw < 1) return 1;
+          if (raw > 20) return 20;
+          return raw;
+        }
+
+        function getSelectedShippingCost() {
+          var checked = form.querySelector('input[name="shipping"]:checked');
+          return checked ? Number(checked.getAttribute('data-shipping-cost') || '0') : 0;
+        }
+
+        function updateSummary() {
+          var qty = getClampedQty();
+          var shippingCost = getSelectedShippingCost();
+          var subtotal = Math.round(unitPrice * qty * 100) / 100;
+          var total = Math.round((subtotal + shippingCost) * 100) / 100;
+
+          if (summaryQty) summaryQty.textContent = String(qty);
+          if (summarySubtotal) summarySubtotal.textContent = currencySymbol + subtotal;
+          if (summaryShipping) summaryShipping.textContent = currencySymbol + shippingCost;
+          if (summaryTotal) summaryTotal.textContent = currencySymbol + total;
+          if (!isSubmitting && submitLabel) {
+            submitLabel.textContent = 'Place Order — ' + currencySymbol + total;
+          }
+          return total;
+        }
+
+        if (qtyMinus && qtyInput) {
+          qtyMinus.addEventListener('click', function () {
+            if (isSubmitting) return;
+            qtyInput.value = String(Math.max(1, getClampedQty() - 1));
+            updateSummary();
+          });
+        }
+
+        if (qtyPlus && qtyInput) {
+          qtyPlus.addEventListener('click', function () {
+            if (isSubmitting) return;
+            qtyInput.value = String(Math.min(20, getClampedQty() + 1));
+            updateSummary();
+          });
+        }
+
+        if (qtyInput) {
+          qtyInput.addEventListener('change', function () {
+            qtyInput.value = String(getClampedQty());
+            updateSummary();
+          });
+        }
+
+        var shippingRadios = form.querySelectorAll('input[name="shipping"]');
+        for (var i = 0; i < shippingRadios.length; i++) {
+          shippingRadios[i].addEventListener('change', updateSummary);
+        }
+
+        // Fire browser InitiateCheckout once when user starts filling the form
+        form.addEventListener(
+          'focusin',
+          function () {
+            if (checkoutTracked) return;
+            checkoutTracked = true;
+            if (typeof window.fbq === 'function') {
+              window.fbq('track', 'InitiateCheckout', {
+                content_ids: [productId],
+                content_name: productName,
+                content_type: 'product',
+                value: updateSummary(),
+                currency: configuredCurrency,
+                num_items: getClampedQty(),
+              });
+            }
+          },
+          { passive: true }
+        );
+
+        function showError(msg, fieldName) {
+          if (!errorBanner) return;
+          errorBanner.textContent = msg;
+          errorBanner.hidden = false;
+          if (fieldName) {
+            var target = form.querySelector('[name="' + fieldName + '"]');
+            if (target && typeof target.focus === 'function') {
+              target.focus();
+              return;
+            }
+          }
+          errorBanner.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+
+        function clearError() {
+          if (!errorBanner) return;
+          errorBanner.hidden = true;
+          errorBanner.textContent = '';
+        }
+
+        function setSubmittingState(busy) {
+          isSubmitting = busy;
+          if (submitBtn) {
+            submitBtn.disabled = busy;
+            submitBtn.setAttribute('aria-busy', busy ? 'true' : 'false');
+          }
+          if (busy && submitLabel) {
+            submitLabel.textContent = 'Saving Your Order...';
+          } else {
+            updateSummary();
+          }
+        }
+
+        form.addEventListener('submit', async function (event) {
+          event.preventDefault();
+          if (isSubmitting) return;
+
+          clearError();
+          setSubmittingState(true);
+
+          var formData = new FormData(form);
+          var qty = getClampedQty();
+          var payload = {
+            name: String(formData.get('name') || '').trim(),
+            phone: String(formData.get('phone') || '').trim(),
+            address: String(formData.get('address') || '').trim(),
+            email: String(formData.get('email') || '').trim(),
+            quantity: qty,
+            shipping: String(formData.get('shipping') || ''),
+            website: String(formData.get('website') || ''),
+            fbclid: String(formData.get('fbclid') || ''),
+            pageUrl: window.location.href,
+            utm_source: String(formData.get('utm_source') || ''),
+            utm_medium: String(formData.get('utm_medium') || ''),
+            utm_campaign: String(formData.get('utm_campaign') || ''),
+            utm_term: String(formData.get('utm_term') || ''),
+            utm_content: String(formData.get('utm_content') || ''),
+            referrer: document.referrer || '',
+          };
+
+          try {
+            var response = await fetch('/api/orders', {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+                Accept: 'application/json',
+              },
+              credentials: 'same-origin',
+              body: JSON.stringify(payload),
+            });
+
+            var result = null;
+            try {
+              result = await response.json();
+            } catch (_jsonErr) {
+              result = null;
+            }
+
+            if (!response.ok || !result || !result.ok) {
+              var message =
+                (result && result.error) ||
+                'Could not submit your order. Please verify your details and try again.';
+              showError(message, result && result.field);
+              setSubmittingState(false);
+              return;
+            }
+
+            // Fire Meta Pixel Purchase with matching `{ eventID: result.orderId }` for deduplication
+            var orderId = String(result.orderId || '');
+            var value = Number(result.value);
+            var currency = String(result.currency || configuredCurrency);
+
+            if (orderId && !firedOrderIds[orderId]) {
+              firedOrderIds[orderId] = true;
+              if (typeof window.fbq === 'function') {
+                window.fbq(
+                  'track',
+                  'Purchase',
+                  {
+                    value: value,
+                    currency: currency,
+                    content_ids: [productId],
+                    content_name: productName,
+                    content_type: 'product',
+                    num_items: qty,
+                    order_id: orderId,
+                  },
+                  { eventID: orderId }
+                );
+              }
+            }
+
+            // Display clear success confirmation
+            if (receiptOrderId) receiptOrderId.textContent = orderId;
+            if (receiptTotal) {
+              receiptTotal.textContent = currencySymbol + value + ' (' + currency + ')';
+            }
+            form.hidden = true;
+            if (successPanel) {
+              successPanel.hidden = false;
+              successPanel.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }
+          } catch (_netErr) {
+            showError('Network connection interrupted. Please tap Place Order again.');
+          } finally {
+            setSubmittingState(false);
+          }
+        });
+
+        if (resetBtn) {
+          resetBtn.addEventListener('click', function () {
+            form.reset();
+            if (qtyInput) qtyInput.value = '1';
+            updateSummary();
+            clearError();
+            if (successPanel) successPanel.hidden = true;
+            form.hidden = false;
+          });
+        }
+      })();
+    </script>
+
+    <style>
+      :root {
+        --bg: #f8fafc;
+        --surface: #ffffff;
+        --text: #0f172a;
+        --muted: #475569;
+        --border: #cbd5e1;
+        --brand: #0f766e;
+        --brand-dark: #115e59;
+        --brand-soft: #f0fdfa;
+        --accent: #ea580c;
+        --accent-dark: #c2410c;
+        --danger-bg: #fef2f2;
+        --danger-border: #fecaca;
+        --danger-text: #991b1b;
+        --radius: 14px;
+      }
+
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+      }
+
+      html {
+        scroll-behavior: smooth;
+        -webkit-text-size-adjust: 100%;
+      }
+
+      body {
+        margin: 0;
+        font-family:
+          system-ui,
+          -apple-system,
+          'Segoe UI',
+          Roboto,
+          'Noto Sans Bengali',
+          sans-serif;
+        color: var(--text);
+        background: var(--bg);
+        line-height: 1.55;
+      }
+
+      .skip-link {
+        position: absolute;
+        left: -9999px;
+        top: 0;
+        background: var(--brand);
+        color: #fff;
+        padding: 0.75rem 1rem;
+        z-index: 100;
+      }
+      .skip-link:focus {
+        left: 0.75rem;
+        top: 0.75rem;
+        border-radius: 8px;
+      }
+
+      .container {
+        width: 100%;
+        max-width: 1080px;
+        margin: 0 auto;
+        padding: 0 1rem;
+      }
+
+      /* Topbar */
+      .topbar {
+        background: #0f172a;
+        color: #f8fafc;
+        font-size: 0.875rem;
+        font-weight: 600;
+        padding: 0.55rem 0;
+      }
+      .topbar-inner {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        align-items: center;
+        gap: 0.5rem;
+        text-align: center;
+      }
+      .dot {
+        opacity: 0.55;
+      }
+
+      /* Hero */
+      .hero {
+        background: linear-gradient(180deg, #ffffff 0%, #f1f5f9 100%);
+        padding: 2.25rem 0 3rem;
+        border-bottom: 1px solid #e2e8f0;
+      }
+      .hero-grid {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 2rem;
+        align-items: center;
+      }
+      @media (min-width: 820px) {
+        .hero {
+          padding: 4rem 0 4.5rem;
+        }
+        .hero-grid {
+          grid-template-columns: 5fr 7fr;
+          gap: 3.25rem;
+        }
+      }
+
+      .product-card-visual {
+        position: relative;
+        max-width: 320px;
+        margin: 0 auto;
+        padding: 2rem 1.5rem;
+        border-radius: 22px;
+        background: radial-gradient(circle at top left, #f0fdfa, #e2e8f0);
+        border: 1px solid #cbd5e1;
+        display: flex;
+        justify-content: center;
+      }
+      .badge-discount {
+        position: absolute;
+        top: -12px;
+        right: 16px;
+        background: #dc2626;
+        color: #fff;
+        font-weight: 700;
+        font-size: 0.85rem;
+        padding: 0.3rem 0.75rem;
+        border-radius: 999px;
+        box-shadow: 0 4px 12px rgba(220, 38, 38, 0.25);
+      }
+      .book-mockup {
+        display: flex;
+        width: 210px;
+        min-height: 280px;
+        border-radius: 6px 14px 14px 6px;
+        background: linear-gradient(145deg, #0f766e 0%, #134e4a 100%);
+        color: #fff;
+        box-shadow:
+          0 20px 35px rgba(15, 23, 42, 0.22),
+          inset 0 1px 0 rgba(255, 255, 255, 0.2);
+        overflow: hidden;
+      }
+      .book-spine {
+        width: 16px;
+        background: rgba(0, 0, 0, 0.22);
+        border-right: 1px solid rgba(255, 255, 255, 0.14);
+      }
+      .book-cover {
+        flex: 1;
+        padding: 1.5rem 1.15rem;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+      }
+      .book-tag {
+        font-size: 0.68rem;
+        letter-spacing: 0.1em;
+        font-weight: 700;
+        color: #99f6e4;
+      }
+      .book-title {
+        font-size: 1.35rem;
+        font-weight: 800;
+        line-height: 1.2;
+      }
+      .book-edition {
+        font-size: 0.8rem;
+        color: #ccfbf1;
+        border-top: 1px solid rgba(255, 255, 255, 0.2);
+        padding-top: 0.6rem;
+      }
+
+      .rating-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        background: #fffbeb;
+        border: 1px solid #fde68a;
+        color: #78350f;
+        padding: 0.35rem 0.8rem;
+        border-radius: 999px;
+        font-size: 0.875rem;
+        margin-bottom: 0.9rem;
+      }
+      .stars {
+        color: #d97706;
+        letter-spacing: 1px;
+      }
+
+      h1 {
+        font-size: clamp(1.85rem, 4.5vw, 2.75rem);
+        line-height: 1.15;
+        margin: 0 0 0.6rem;
+        letter-spacing: -0.02em;
+      }
+      .subtitle {
+        font-size: 1.1rem;
+        color: var(--muted);
+        margin: 0 0 1.35rem;
+      }
+
+      .value-list {
+        list-style: none;
+        padding: 0;
+        margin: 0 0 1.5rem;
+        display: grid;
+        gap: 0.65rem;
+      }
+      .value-list li {
+        display: flex;
+        align-items: flex-start;
+        gap: 0.6rem;
+        font-size: 0.98rem;
+      }
+      .value-list svg {
+        width: 20px;
+        height: 20px;
+        color: var(--brand);
+        flex-shrink: 0;
+        margin-top: 0.15rem;
+      }
+
+      .price-box {
+        display: inline-flex;
+        align-items: baseline;
+        gap: 0.85rem;
+        background: var(--brand-soft);
+        border: 1.5px dashed var(--brand);
+        padding: 0.75rem 1.25rem;
+        border-radius: var(--radius);
+        margin-bottom: 1.35rem;
+      }
+      .price-current {
+        color: var(--brand-dark);
+        font-weight: 800;
+        font-size: 2rem;
+        line-height: 1;
+      }
+      .price-compare {
+        color: #64748b;
+        text-decoration: line-through;
+        font-size: 1.05rem;
+      }
+
+      .cta-primary {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        width: 100%;
+        max-width: 360px;
+        min-height: 54px;
+        background: var(--accent);
+        color: #fff;
+        font-weight: 700;
+        font-size: 1.1rem;
+        text-decoration: none;
+        border-radius: 12px;
+        padding: 0.85rem 1.5rem;
+        box-shadow: 0 8px 20px rgba(234, 88, 12, 0.28);
+        transition: background-color 0.15s ease, transform 0.15s ease;
+      }
+      .cta-primary:hover {
+        background: var(--accent-dark);
+        transform: translateY(-1px);
+      }
+
+      /* Benefits */
+      .benefits {
+        padding: 2.25rem 0;
+        background: #fff;
+        border-bottom: 1px solid #e2e8f0;
+      }
+      .benefits-grid {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 1.25rem;
+      }
+      @media (min-width: 720px) {
+        .benefits-grid {
+          grid-template-columns: repeat(3, 1fr);
+        }
+      }
+      .benefit-item {
+        padding: 1.15rem;
+        border-radius: 12px;
+        background: #f8fafc;
+        border: 1px solid #e2e8f0;
+      }
+      .benefit-item h2 {
+        margin: 0 0 0.35rem;
+        font-size: 1.05rem;
+      }
+      .benefit-item p {
+        margin: 0;
+        font-size: 0.92rem;
+        color: var(--muted);
+      }
+      .benefit-item code {
+        font-size: 0.85em;
+        background: #e2e8f0;
+        padding: 0.1rem 0.35rem;
+        border-radius: 4px;
+      }
+
+      /* Order Section */
+      .order-section {
+        padding: 2.75rem 0 4rem;
+      }
+      .order-container {
+        max-width: 680px;
+      }
+      .order-card {
+        background: var(--surface);
+        border: 1px solid #e2e8f0;
+        border-radius: 18px;
+        padding: 1.5rem;
+        box-shadow: 0 12px 32px rgba(15, 23, 42, 0.06);
+      }
+      @media (min-width: 640px) {
+        .order-card {
+          padding: 2.25rem;
+        }
+      }
+
+      .order-header {
+        text-align: center;
+        margin-bottom: 1.5rem;
+      }
+      .order-header h2 {
+        margin: 0 0 0.35rem;
+        font-size: 1.65rem;
+      }
+      .order-header p {
+        margin: 0;
+        color: var(--muted);
+        font-size: 0.95rem;
+      }
+
+      /* Honeypot hidden off-screen */
+      .hp-field {
+        position: absolute;
+        left: -10000px;
+        top: auto;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+      }
+
+      .form-grid-two {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 1rem;
+      }
+      @media (min-width: 560px) {
+        .form-grid-two {
+          grid-template-columns: 1fr 1fr;
+        }
+      }
+
+      .field {
+        margin-bottom: 1rem;
+      }
+      label,
+      legend {
+        display: block;
+        font-weight: 600;
+        font-size: 0.92rem;
+        margin-bottom: 0.4rem;
+        color: var(--text);
+      }
+      .req {
+        color: #dc2626;
+      }
+      .optional {
+        font-weight: 400;
+        color: #64748b;
+        font-size: 0.85rem;
+      }
+
+      input[type='text'],
+      input[type='tel'],
+      input[type='email'],
+      input[type='number'],
+      textarea {
+        width: 100%;
+        min-height: 48px;
+        padding: 0.7rem 0.85rem;
+        font: inherit;
+        font-size: 1rem;
+        color: var(--text);
+        background: #fff;
+        border: 1.5px solid var(--border);
+        border-radius: 10px;
+        transition: border-color 0.15s ease, box-shadow 0.15s ease;
+      }
+      textarea {
+        resize: vertical;
+        min-height: 84px;
+      }
+      input:focus,
+      textarea:focus {
+        outline: none;
+        border-color: var(--brand);
+        box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.16);
+      }
+
+      .qty-control {
+        display: grid;
+        grid-template-columns: 48px 1fr 48px;
+        gap: 0.4rem;
+        align-items: center;
+      }
+      .qty-control input {
+        text-align: center;
+        appearance: textfield;
+      }
+      .qty-btn {
+        min-height: 48px;
+        border: 1.5px solid var(--border);
+        background: #f8fafc;
+        border-radius: 10px;
+        font-size: 1.25rem;
+        font-weight: 700;
+        color: var(--text);
+        cursor: pointer;
+      }
+      .qty-btn:hover {
+        background: #e2e8f0;
+      }
+
+      .shipping-fieldset {
+        border: 0;
+        padding: 0;
+        margin: 0.25rem 0 1.25rem;
+      }
+      .shipping-options {
+        display: grid;
+        gap: 0.65rem;
+      }
+      .shipping-card {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        padding: 0.85rem 1rem;
+        border: 1.5px solid var(--border);
+        border-radius: 12px;
+        cursor: pointer;
+        margin: 0;
+        background: #fff;
+        transition: border-color 0.15s ease, background-color 0.15s ease;
+      }
+      .shipping-card:has(input:checked) {
+        border-color: var(--brand);
+        background: var(--brand-soft);
+      }
+      .shipping-card input[type='radio'] {
+        width: 20px;
+        height: 20px;
+        accent-color: var(--brand);
+        margin: 0;
+        flex-shrink: 0;
+      }
+      .shipping-info {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+      }
+      .shipping-title {
+        font-weight: 600;
+        font-size: 0.96rem;
+      }
+      .shipping-sub {
+        font-weight: 400;
+        font-size: 0.82rem;
+        color: var(--muted);
+      }
+      .shipping-price {
+        font-weight: 700;
+        font-size: 1rem;
+        color: var(--brand-dark);
+      }
+
+      .summary-box {
+        background: #f8fafc;
+        border: 1px solid #e2e8f0;
+        border-radius: 12px;
+        padding: 1rem 1.1rem;
+        margin-bottom: 1.25rem;
+      }
+      .summary-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font-size: 0.95rem;
+        color: var(--muted);
+        padding: 0.25rem 0;
+      }
+      .summary-total {
+        border-top: 1px solid #cbd5e1;
+        margin-top: 0.45rem;
+        padding-top: 0.65rem;
+        font-weight: 800;
+        font-size: 1.12rem;
+        color: var(--text);
+      }
+
+      .submit-btn {
+        width: 100%;
+        min-height: 56px;
+        border: 0;
+        border-radius: 12px;
+        background: var(--brand);
+        color: #fff;
+        font: inherit;
+        font-size: 1.12rem;
+        font-weight: 700;
+        cursor: pointer;
+        box-shadow: 0 8px 18px rgba(15, 118, 110, 0.24);
+        transition: background-color 0.15s ease, opacity 0.15s ease;
+      }
+      .submit-btn:hover:not(:disabled) {
+        background: var(--brand-dark);
+      }
+      .submit-btn:disabled {
+        opacity: 0.65;
+        cursor: not-allowed;
+      }
+
+      .form-footnote {
+        text-align: center;
+        font-size: 0.82rem;
+        color: #64748b;
+        margin: 0.85rem 0 0;
+      }
+
+      .alert {
+        padding: 0.85rem 1rem;
+        border-radius: 10px;
+        margin-bottom: 1.15rem;
+        font-size: 0.94rem;
+        font-weight: 600;
+      }
+      .alert-error {
+        background: var(--danger-bg);
+        border: 1px solid var(--danger-border);
+        color: var(--danger-text);
+      }
+
+      .success-panel {
+        text-align: center;
+        padding: 1.25rem 0.5rem;
+      }
+      .success-icon {
+        width: 56px;
+        height: 56px;
+        margin: 0 auto 0.85rem;
+        border-radius: 999px;
+        background: #dcfce7;
+        color: #15803d;
+        font-size: 1.75rem;
+        font-weight: 800;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .success-panel h3 {
+        margin: 0 0 0.4rem;
+        font-size: 1.5rem;
+      }
+      .success-panel p {
+        margin: 0 0 1.25rem;
+        color: var(--muted);
+      }
+      .receipt-grid {
+        display: grid;
+        gap: 0.75rem;
+        text-align: left;
+        background: #f8fafc;
+        border: 1px solid #e2e8f0;
+        border-radius: 12px;
+        padding: 1rem;
+        margin: 0 0 1.25rem;
+      }
+      .receipt-grid dt {
+        font-size: 0.8rem;
+        color: #64748b;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+      }
+      .receipt-grid dd {
+        margin: 0.15rem 0 0;
+        font-weight: 700;
+        font-size: 0.98rem;
+        word-break: break-all;
+      }
+      .btn-secondary {
+        min-height: 46px;
+        padding: 0.65rem 1.25rem;
+        border-radius: 10px;
+        border: 1.5px solid var(--border);
+        background: #fff;
+        font: inherit;
+        font-weight: 600;
+        cursor: pointer;
+      }
+      .btn-secondary:hover {
+        background: #f1f5f9;
+      }
+
+      .footer {
+        padding: 1.5rem 0 2.5rem;
+        text-align: center;
+        color: #64748b;
+        font-size: 0.875rem;
+      }
+    </style>
+  </body>
+</html>

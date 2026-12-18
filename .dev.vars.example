@@ -1,0 +1,19 @@
+# Copy this file to `.dev.vars` for local development (`astro dev`).
+# NEVER commit `.dev.vars` to version control.
+
+# Turso database (use the https:// form for Cloudflare Workers compatibility)
+TURSO_URL=https://your-db-name-your-org.aws-ap-south-1.turso.io
+TURSO_TOKEN=your_turso_jwt_token_here
+
+# Meta Pixel & Conversions API
+# PUBLIC_META_PIXEL_ID is embedded into the static landing page HTML at build time;
+# META_PIXEL_ID is read by the server endpoint. Set both to the same Dataset/Pixel ID.
+PUBLIC_META_PIXEL_ID=123456789012345
+META_PIXEL_ID=123456789012345
+META_ACCESS_TOKEN=your_meta_conversions_api_access_token_here
+
+# Optional: Meta Events Manager -> Test Events code (omit or leave blank in production)
+TEST_EVENT_CODE=
+
+# Optional: Override Graph API version (defaults to v24.0)
+META_GRAPH_API_VERSION=v24.0

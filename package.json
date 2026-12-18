@@ -1,0 +1,29 @@
+{
+  "name": "astro-single-product-capi",
+  "type": "module",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro check && astro build",
+    "preview": "astro build && astro preview",
+    "check": "astro check && tsc --noEmit -p workers/capi-retry/tsconfig.json",
+    "deploy:site": "astro build && cf deploy --prebuilt",
+    "deploy:cron": "wrangler deploy --config workers/capi-retry/wrangler.jsonc",
+    "build:cron": "wrangler deploy --dry-run --outdir dist-cron --config workers/capi-retry/wrangler.jsonc",
+    "dev:cron": "wrangler dev --config workers/capi-retry/wrangler.jsonc --test-scheduled",
+    "test": "node --experimental-strip-types tests/verify.test.ts"
+  },
+  "dependencies": {
+    "@astrojs/cloudflare": "^15.0.0",
+    "@libsql/client": "^0.18.0",
+    "astro": "^7.5.1"
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.12",
+    "@cloudflare/workers-types": "^5.20261210.1",
+    "cf": "^1.1.0",
+    "typescript": "^6.0.3",
+    "wrangler": "^4.173.1"
+  }
+}
