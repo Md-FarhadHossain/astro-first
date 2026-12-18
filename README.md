@@ -99,16 +99,16 @@ npx cf auth login
 npx wrangler login
 ```
 
-### A. Site Worker (`astro-order-landing`)
+### A. Site Worker (`astro-first`)
 Set each secret via Wrangler (prompts interactively so secrets stay out of shell history):
 ```bash
-npx wrangler secret put TURSO_URL --name astro-order-landing
-npx wrangler secret put TURSO_TOKEN --name astro-order-landing
-npx wrangler secret put META_PIXEL_ID --name astro-order-landing
-npx wrangler secret put META_ACCESS_TOKEN --name astro-order-landing
+npx wrangler secret put TURSO_URL --name astro-first
+npx wrangler secret put TURSO_TOKEN --name astro-first
+npx wrangler secret put META_PIXEL_ID --name astro-first
+npx wrangler secret put META_ACCESS_TOKEN --name astro-first
 
-# Optional while verifying in Meta Test Events (delete afterwards with `npx wrangler secret delete TEST_EVENT_CODE --name astro-order-landing`):
-npx wrangler secret put TEST_EVENT_CODE --name astro-order-landing
+# Optional while verifying in Meta Test Events (delete afterwards with `npx wrangler secret delete TEST_EVENT_CODE --name astro-first`):
+npx wrangler secret put TEST_EVENT_CODE --name astro-first
 ```
 > **Note:** Use the `https://` form for `TURSO_URL` (for example `https://astro-pro-farhadix.aws-ap-south-1.turso.io`). Our DB helper also auto-converts `libsql://` to `https://` defensively.
 
@@ -127,7 +127,7 @@ npx wrangler secret put TEST_EVENT_CODE --config workers/capi-retry/wrangler.jso
 
 ## 4. Build & Deploy Both Workers
 
-### Deploy 1: Astro Static Site + Order Endpoint (`astro-order-landing`)
+### Deploy 1: Astro Static Site + Order Endpoint (`astro-first`)
 Pass `PUBLIC_META_PIXEL_ID` at build time so the prerendered static HTML embeds your Meta Pixel ID:
 
 **Linux / macOS (bash/zsh):**
@@ -140,7 +140,7 @@ PUBLIC_META_PIXEL_ID=YOUR_PIXEL_ID npm run deploy:site
 $env:PUBLIC_META_PIXEL_ID="YOUR_PIXEL_ID"; npm run deploy:site
 ```
 
-*(Note: If deploying for the very first time before secrets exist on `astro-order-landing`, either create the Worker/secrets first or deploy once, run the `wrangler secret put --name astro-order-landing` commands in Section 3A, and test.)*
+*(Note: If deploying for the very first time before secrets exist on `astro-first`, either create the Worker/secrets first or deploy once, run the `wrangler secret put --name astro-first` commands in Section 3A, and test.)*
 
 ### Deploy 2: 5-Minute Cron Retry Worker (`astro-order-capi-retry`)
 ```bash
@@ -154,7 +154,7 @@ npm run deploy:cron
 Connecting your root domain or subdomain directly to the Worker ensures `_fbp` and `_fbc` cookies are first-party and `CF-Connecting-IP` reflects real visitor IPs:
 
 1. Add your domain to Cloudflare DNS (Free plan).
-2. In the Cloudflare Dashboard, open **Compute (Workers) → Workers & Pages → `astro-order-landing`**.
+2. In the Cloudflare Dashboard, open **Compute (Workers) → Workers & Pages → `astro-first`**.
 3. Go to **Settings → Domains & Routes → + Add → Custom Domain**.
 4. Enter your domain (e.g. `order.yourdomain.com` or `yourdomain.com`) and click **Add Custom Domain**. Cloudflare automatically issues the TLS certificate and routes traffic to your static assets + `/api/orders`.
 5. *(Keep `astro-order-capi-retry` without a public domain — it runs strictly on its 5-minute Cron Trigger with `workers_dev: false`.)*
@@ -165,7 +165,7 @@ Connecting your root domain or subdomain directly to the Worker ensures `_fbp` a
 
 ### a. Verify Browser + Server Deduplication (`TEST_EVENT_CODE`)
 1. Open **Meta Events Manager → Data Sources → Your Pixel → Test Events** and copy your Test Event Code (e.g. `TEST12345`).
-2. Set `TEST_EVENT_CODE` on `astro-order-landing` (or in `.dev.vars` locally).
+2. Set `TEST_EVENT_CODE` on `astro-first` (or in `.dev.vars` locally).
 3. Visit your landing page URL with a test click ID: `https://yourdomain.com/?fbclid=IwAR_test_dedup_001`.
 4. Submit an order through the form (including phone + email).
 5. In Meta **Test Events**, confirm:
@@ -189,9 +189,9 @@ Confirm `order_id` equals `event_id`, `capi_status` is `'sent'`, `capi_attempts`
    - *(Alternatively, restore the valid `META_ACCESS_TOKEN` before attempt 10 and confirm the very next cron sweep delivers the event and transitions `capi_status` from `'pending'` to `'sent'`!)*
 4. Restore your real `META_ACCESS_TOKEN` and remove `TEST_EVENT_CODE` once testing is complete:
    ```bash
-   npx wrangler secret put META_ACCESS_TOKEN --name astro-order-landing
+   npx wrangler secret put META_ACCESS_TOKEN --name astro-first
    npx wrangler secret put META_ACCESS_TOKEN --config workers/capi-retry/wrangler.jsonc
-   npx wrangler secret delete TEST_EVENT_CODE --name astro-order-landing
+   npx wrangler secret delete TEST_EVENT_CODE --name astro-first
    npx wrangler secret delete TEST_EVENT_CODE --config workers/capi-retry/wrangler.jsonc
    ```
 

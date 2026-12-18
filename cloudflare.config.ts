@@ -2,7 +2,7 @@ import { bindings, defineConfig } from 'cf/config';
 
 export default defineConfig({
   worker: {
-    name: 'astro-order-landing',
+    name: 'astro-first',
     compatibilityDate: '2026-12-01',
     observability: {
       enabled: true,
