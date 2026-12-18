@@ -37,6 +37,53 @@ export interface MetaCapiConfig {
   graphApiVersion?: string | null;
 }
 
+/**
+ * Resolves and sanitizes Meta CAPI credentials from Worker `env`.
+ * - Strips accidental whitespace/newlines from pasted tokens.
+ * - Ensures `pixelId` is strictly numeric digits (auto-falls back to `fallbackPixelId`
+ *   if an `EAA...` token or non-numeric string was accidentally pasted into `META_PIXEL_ID`).
+ */
+export function resolveMetaCapiConfig(
+  runtimeEnv: Record<string, unknown>,
+  fallbackPixelId: string = PRODUCT_CONFIG.metaPixelId
+): MetaCapiConfig {
+  const candidates = [
+    typeof runtimeEnv.META_PIXEL_ID === 'string' ? runtimeEnv.META_PIXEL_ID : '',
+    typeof runtimeEnv.PUBLIC_META_PIXEL_ID === 'string' ? runtimeEnv.PUBLIC_META_PIXEL_ID : '',
+    fallbackPixelId,
+  ];
+
+  let resolvedPixelId = '';
+  for (const candidate of candidates) {
+    const cleaned = candidate.replace(/\s+/g, '');
+    if (/^\d{8,25}$/.test(cleaned)) {
+      resolvedPixelId = cleaned;
+      break;
+    }
+  }
+
+  const rawToken =
+    typeof runtimeEnv.META_ACCESS_TOKEN === 'string' ? runtimeEnv.META_ACCESS_TOKEN : '';
+  // Strip any accidental spaces or line breaks introduced during copy-paste
+  const accessToken = rawToken.replace(/\s+/g, '');
+
+  const rawTestCode =
+    typeof runtimeEnv.TEST_EVENT_CODE === 'string' ? runtimeEnv.TEST_EVENT_CODE : '';
+  const testEventCode = rawTestCode.replace(/\s+/g, '') || null;
+
+  const rawVersion =
+    typeof runtimeEnv.META_GRAPH_API_VERSION === 'string'
+      ? runtimeEnv.META_GRAPH_API_VERSION.trim()
+      : '';
+
+  return {
+    pixelId: resolvedPixelId,
+    accessToken,
+    testEventCode,
+    graphApiVersion: rawVersion || DEFAULT_META_GRAPH_API_VERSION,
+  };
+}
+
 export interface MetaCapiUserData {
   em?: string[];
   ph?: string[];
@@ -249,8 +296,8 @@ export async function sendCapiRequest(
   metaConfig: MetaCapiConfig,
   fetchImpl: typeof fetch = fetch
 ): Promise<{ ok: boolean; httpStatus: number | null; summary: string }> {
-  const pixelId = metaConfig.pixelId.trim();
-  const accessToken = metaConfig.accessToken.trim();
+  const pixelId = metaConfig.pixelId.replace(/\s+/g, '');
+  const accessToken = metaConfig.accessToken.replace(/\s+/g, '');
   const version = (metaConfig.graphApiVersion?.trim() || DEFAULT_META_GRAPH_API_VERSION).replace(
     /^\/+|\/+$/g,
     ''

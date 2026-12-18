@@ -12,7 +12,7 @@ import {
   DEFAULT_META_GRAPH_API_VERSION,
   MAX_CAPI_ATTEMPTS,
   deliverOrderCapiAndRecord,
-  type MetaCapiConfig,
+  resolveMetaCapiConfig,
 } from '../../src/lib/meta-capi.ts';
 
 export interface RetryWorkerEnv {
@@ -81,12 +81,10 @@ export async function runCapiRetrySweep(
     PHONE_COUNTRY_CODE: env.PHONE_COUNTRY_CODE,
   });
 
-  const metaConfig: MetaCapiConfig = {
-    pixelId: env.META_PIXEL_ID ?? '',
-    accessToken: env.META_ACCESS_TOKEN ?? '',
-    testEventCode: env.TEST_EVENT_CODE ?? null,
-    graphApiVersion: env.META_GRAPH_API_VERSION ?? DEFAULT_META_GRAPH_API_VERSION,
-  };
+  const metaConfig = resolveMetaCapiConfig({
+    ...env,
+    META_GRAPH_API_VERSION: env.META_GRAPH_API_VERSION ?? DEFAULT_META_GRAPH_API_VERSION,
+  });
 
   let sentCount = 0;
   let pendingCount = 0;

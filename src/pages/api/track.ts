@@ -3,9 +3,9 @@ import { env } from 'cloudflare:workers';
 import { resolveProductConfig } from '../../config/product.ts';
 import {
   extractMetaCookies,
+  resolveMetaCapiConfig,
   sendCapiRequest,
   sha256Hex,
-  type MetaCapiConfig,
   type MetaCapiPayload,
   type MetaStandardEventName,
 } from '../../lib/meta-capi.ts';
@@ -101,70 +101,70 @@ export const POST: APIRoute = async ({ request, locals }) => {
         : undefined,
   });
 
-  const metaConfig: MetaCapiConfig = {
-    pixelId:
-      (typeof runtimeEnv.META_PIXEL_ID === 'string' && runtimeEnv.META_PIXEL_ID.trim()) ||
-      (typeof runtimeEnv.PUBLIC_META_PIXEL_ID === 'string' &&
-        runtimeEnv.PUBLIC_META_PIXEL_ID.trim()) ||
-      productConfig.metaPixelId ||
-      '',
-    accessToken:
-      typeof runtimeEnv.META_ACCESS_TOKEN === 'string' ? runtimeEnv.META_ACCESS_TOKEN : '',
-    testEventCode:
-      typeof runtimeEnv.TEST_EVENT_CODE === 'string' ? runtimeEnv.TEST_EVENT_CODE : null,
-    graphApiVersion:
-      typeof runtimeEnv.META_GRAPH_API_VERSION === 'string'
-        ? runtimeEnv.META_GRAPH_API_VERSION
-        : null,
-  };
+  const metaConfig = resolveMetaCapiConfig(runtimeEnv, productConfig.metaPixelId);
 
   const customData =
     body.customData && typeof body.customData === 'object' && !Array.isArray(body.customData)
       ? (body.customData as Record<string, unknown>)
       : undefined;
 
-  const backgroundTask = (async () => {
-    try {
-      const countryHash = productConfig.countryIso2
-        ? [await sha256Hex(productConfig.countryIso2)]
-        : undefined;
+  const deliver = async () => {
+    const countryHash = productConfig.countryIso2
+      ? [await sha256Hex(productConfig.countryIso2)]
+      : undefined;
 
-      const payload: MetaCapiPayload = {
-        data: [
-          {
-            event_name: eventName as MetaStandardEventName,
-            event_time: eventTime,
-            event_id: eventId,
-            action_source: 'website',
-            ...(eventSourceUrl ? { event_source_url: eventSourceUrl } : {}),
-            user_data: {
-              ...(countryHash ? { country: countryHash } : {}),
-              ...(clientIp ? { client_ip_address: clientIp } : {}),
-              ...(clientUserAgent ? { client_user_agent: clientUserAgent } : {}),
-              ...(fbp ? { fbp } : {}),
-              ...(fbc ? { fbc } : {}),
-            },
-            ...(customData && Object.keys(customData).length > 0
-              ? { custom_data: customData }
-              : {}),
+    const payload: MetaCapiPayload = {
+      data: [
+        {
+          event_name: eventName as MetaStandardEventName,
+          event_time: eventTime,
+          event_id: eventId,
+          action_source: 'website',
+          ...(eventSourceUrl ? { event_source_url: eventSourceUrl } : {}),
+          user_data: {
+            ...(countryHash ? { country: countryHash } : {}),
+            ...(clientIp ? { client_ip_address: clientIp } : {}),
+            ...(clientUserAgent ? { client_user_agent: clientUserAgent } : {}),
+            ...(fbp ? { fbp } : {}),
+            ...(fbc ? { fbc } : {}),
           },
-        ],
-        ...(metaConfig.testEventCode?.trim()
-          ? { test_event_code: metaConfig.testEventCode.trim() }
-          : {}),
-      };
+          ...(customData && Object.keys(customData).length > 0 ? { custom_data: customData } : {}),
+        },
+      ],
+      ...(metaConfig.testEventCode ? { test_event_code: metaConfig.testEventCode } : {}),
+    };
 
-      const res = await sendCapiRequest(payload, metaConfig);
-      if (res.ok) {
-        console.info(`[Meta CAPI] ${eventName} event_id=${eventId} ${res.summary}`);
-      } else {
-        console.warn(`[Meta CAPI] ${eventName} FAILED event_id=${eventId} ${res.summary}`);
-      }
+    const res = await sendCapiRequest(payload, metaConfig);
+    if (res.ok) {
+      console.info(`[Meta CAPI] ${eventName} event_id=${eventId} ${res.summary}`);
+    } else {
+      console.warn(`[Meta CAPI] ${eventName} FAILED event_id=${eventId} ${res.summary}`);
+    }
+    return res;
+  };
+
+  // When TEST_EVENT_CODE is set, await delivery directly (~100ms, already non-blocking in browser)
+  // and return the redacted Meta Graph API status so any token/permission error is immediately visible.
+  if (metaConfig.testEventCode) {
+    try {
+      const res = await deliver();
+      return jsonResponse({
+        ok: res.ok,
+        eventId,
+        testEventCode: metaConfig.testEventCode,
+        capiStatus: res.httpStatus,
+        capiSummary: res.summary,
+      });
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
-      console.error(`[Meta CAPI] Unexpected error on ${eventName}: ${msg}`);
+      return jsonResponse({ ok: false, eventId, capiSummary: `UnexpectedError: ${msg}` }, 500);
     }
-  })();
+  }
+
+  const backgroundTask = deliver().catch((err) => {
+    const msg = err instanceof Error ? err.message : String(err);
+    console.error(`[Meta CAPI] Unexpected error on ${eventName}: ${msg}`);
+  });
 
   if (locals?.cfContext && typeof locals.cfContext.waitUntil === 'function') {
     locals.cfContext.waitUntil(backgroundTask);

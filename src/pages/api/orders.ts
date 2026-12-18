@@ -13,8 +13,8 @@ import {
   buildPurchaseCapiPayload,
   deliverOrderCapiAndRecord,
   extractMetaCookies,
+  resolveMetaCapiConfig,
   sendCapiRequest,
-  type MetaCapiConfig,
 } from '../../lib/meta-capi.ts';
 import { validateOrderInput } from '../../lib/validation.ts';
 
@@ -244,22 +244,8 @@ export const POST: APIRoute = async ({ request, locals }) => {
     console.info(`[Orders API] No DB credentials set; running in stateless CAPI test mode.`);
   }
 
-  // 6. Dispatch Meta Conversions API Purchase event asynchronously inside `waitUntil`.
-  const metaConfig: MetaCapiConfig = {
-    pixelId:
-      (typeof runtimeEnv.META_PIXEL_ID === 'string' && runtimeEnv.META_PIXEL_ID.trim()) ||
-      (typeof runtimeEnv.PUBLIC_META_PIXEL_ID === 'string' &&
-        runtimeEnv.PUBLIC_META_PIXEL_ID.trim()) ||
-      productConfig.metaPixelId ||
-      '',
-    accessToken: typeof runtimeEnv.META_ACCESS_TOKEN === 'string' ? runtimeEnv.META_ACCESS_TOKEN : '',
-    testEventCode:
-      typeof runtimeEnv.TEST_EVENT_CODE === 'string' ? runtimeEnv.TEST_EVENT_CODE : null,
-    graphApiVersion:
-      typeof runtimeEnv.META_GRAPH_API_VERSION === 'string'
-        ? runtimeEnv.META_GRAPH_API_VERSION
-        : null,
-  };
+  // 6. Dispatch Meta Conversions API Purchase event.
+  const metaConfig = resolveMetaCapiConfig(runtimeEnv, productConfig.metaPixelId);
 
   const backgroundTask = (async () => {
     try {
