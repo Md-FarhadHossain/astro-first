@@ -13,8 +13,13 @@ import { normalizeEmail, normalizePhoneForCountry } from './validation.ts';
  * giving >14 months support runway vs v22.0 which sunsets May 20, 2027).
  * Can be overridden via `META_GRAPH_API_VERSION` environment variable.
  */
-export const DEFAULT_META_GRAPH_API_VERSION = 'v24.0';
+export const DEFAULT_META_GRAPH_API_VERSION = 'v22.0';
 export const META_CONVERSION_EVENT_NAME = 'Purchase' as const;
+export type MetaStandardEventName =
+  | 'PageView'
+  | 'ViewContent'
+  | 'InitiateCheckout'
+  | 'Purchase';
 
 export const MAX_CAPI_ATTEMPTS = 10;
 export const CAPI_MIN_RETRY_AGE_SECONDS = 2 * 60; // 2 minutes
@@ -48,23 +53,13 @@ export interface MetaCapiUserData {
 export interface MetaCapiPayload {
   data: [
     {
-      event_name: typeof META_CONVERSION_EVENT_NAME;
+      event_name: MetaStandardEventName;
       event_time: number;
       event_id: string;
       action_source: 'website';
       event_source_url?: string;
       user_data: MetaCapiUserData;
-      custom_data: {
-        value: number;
-        currency: string;
-        order_id: string;
-        content_ids: string[];
-        content_name: string;
-        content_type: 'product';
-        num_items: number;
-        contents: Array<{ id: string; quantity: number; item_price: number }>;
-        delivery_category: 'home_delivery';
-      };
+      custom_data?: Record<string, unknown>;
     },
   ];
   test_event_code?: string;
@@ -269,14 +264,13 @@ export async function sendCapiRequest(
     };
   }
 
-  const endpoint = `https://graph.facebook.com/${encodeURIComponent(version)}/${encodeURIComponent(pixelId)}/events`;
+  const endpoint = `https://graph.facebook.com/${encodeURIComponent(version)}/${encodeURIComponent(pixelId)}/events?access_token=${encodeURIComponent(accessToken)}`;
 
   try {
     const response = await fetchImpl(endpoint, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        Authorization: `Bearer ${accessToken}`,
       },
       body: JSON.stringify(payload),
       signal: AbortSignal.timeout(10_000),

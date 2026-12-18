@@ -30,27 +30,51 @@ const pixelId =
       }}
     >
       (function () {
-        if (!pixelId) return;
+        function makeEventId() {
+          if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+            return crypto.randomUUID();
+          }
+          return 'ev_' + Date.now() + '_' + Math.random().toString(36).slice(2, 11);
+        }
 
-        !(function (f, b, e, v, n, t, s) {
-          if (f.fbq) return;
-          n = f.fbq = function () {
-            n.callMethod ? n.callMethod.apply(n, arguments) : n.queue.push(arguments);
-          };
-          if (!f._fbq) f._fbq = n;
-          n.push = n;
-          n.loaded = !0;
-          n.version = '2.0';
-          n.queue = [];
-          t = b.createElement(e);
-          t.async = !0;
-          t.src = v;
-          s = b.getElementsByTagName(e)[0];
-          s.parentNode.insertBefore(t, s);
-        })(window, document, 'script', 'https://connect.facebook.net/en_US/fbevents.js');
+        if (pixelId) {
+          !(function (f, b, e, v, n, t, s) {
+            if (f.fbq) return;
+            n = f.fbq = function () {
+              n.callMethod ? n.callMethod.apply(n, arguments) : n.queue.push(arguments);
+            };
+            if (!f._fbq) f._fbq = n;
+            n.push = n;
+            n.loaded = !0;
+            n.version = '2.0';
+            n.queue = [];
+            t = b.createElement(e);
+            t.async = !0;
+            t.src = v;
+            s = b.getElementsByTagName(e)[0];
+            s.parentNode.insertBefore(t, s);
+          })(window, document, 'script', 'https://connect.facebook.net/en_US/fbevents.js');
 
-        window.fbq('init', pixelId);
-        window.fbq('track', 'PageView');
+          window.fbq('init', pixelId);
+        }
+
+        var pvId = makeEventId();
+        if (typeof window.fbq === 'function') {
+          window.fbq('track', 'PageView', {}, { eventID: pvId });
+        }
+        try {
+          fetch('/api/track', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            credentials: 'same-origin',
+            keepalive: true,
+            body: JSON.stringify({
+              eventName: 'PageView',
+              eventId: pvId,
+              pageUrl: window.location.href,
+            }),
+          }).catch(function () {});
+        } catch (_e0) {}
 
         // Fire browser Purchase with the exact same eventID (= orderId) as server CAPI
         // Guarded by localStorage so refreshing /thank-you never double-fires Purchase.
@@ -80,20 +104,22 @@ const pixelId =
               localStorage.setItem(storageKey, JSON.stringify(tracked));
             } catch (_e2) {}
 
-            window.fbq(
-              'track',
-              'Purchase',
-              {
-                value: Number.isFinite(value) ? value : 0,
-                currency: currency,
-                content_ids: [productId],
-                content_name: productName,
-                content_type: 'product',
-                num_items: qty,
-                order_id: orderId,
-              },
-              { eventID: orderId }
-            );
+            if (typeof window.fbq === 'function') {
+              window.fbq(
+                'track',
+                'Purchase',
+                {
+                  value: Number.isFinite(value) ? value : 0,
+                  currency: currency,
+                  content_ids: [productId],
+                  content_name: productName,
+                  content_type: 'product',
+                  num_items: qty,
+                  order_id: orderId,
+                },
+                { eventID: orderId }
+              );
+            }
           }
         } catch (_err) {}
       })();

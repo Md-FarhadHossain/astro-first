@@ -153,8 +153,8 @@ async function runTests() {
   assert.equal(ev.user_data.client_ip_address, '103.108.140.10');
   assert.equal(ev.user_data.fbp, 'fb.1.1700000000000.987654321');
   assert.equal(ev.user_data.fbc, 'fb.1.1700000000000.IwAR123abc');
-  assert.equal(ev.custom_data.value, 1040);
-  assert.equal(ev.custom_data.currency, 'BDT');
+  assert.equal(ev.custom_data?.value, 1040);
+  assert.equal(ev.custom_data?.currency, 'BDT');
 
   console.log('5. Testing fresh DB migration (0001) + initial delivery + cron retry lifecycle...');
   const db = createClient({ url: ':memory:' });

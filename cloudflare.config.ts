@@ -15,8 +15,10 @@ export default defineConfig({
       META_PIXEL_ID: bindings.secret(),
       META_ACCESS_TOKEN: bindings.secret(),
 
-      // Optional non-secret defaults (override via secrets or text bindings as needed)
-      META_GRAPH_API_VERSION: bindings.text('v24.0'),
+      // Optional non-secret defaults (override as needed)
+      META_GRAPH_API_VERSION: bindings.text('v22.0'),
+      // Active Meta Events Manager -> Test Events code. Set to '' when running live ads!
+      TEST_EVENT_CODE: bindings.text('TEST86297'),
     },
   },
 });

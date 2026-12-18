@@ -76,35 +76,87 @@ const discountPercent =
           // Ignore storage/cookie restrictions in strict privacy modes
         }
 
-        // 2. Initialize Meta Pixel only when a Pixel ID is configured at build time
-        if (!pixelId) return;
+        function makeEventId() {
+          if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+            return crypto.randomUUID();
+          }
+          return 'ev_' + Date.now() + '_' + Math.random().toString(36).slice(2, 11);
+        }
 
-        !(function (f, b, e, v, n, t, s) {
-          if (f.fbq) return;
-          n = f.fbq = function () {
-            n.callMethod ? n.callMethod.apply(n, arguments) : n.queue.push(arguments);
-          };
-          if (!f._fbq) f._fbq = n;
-          n.push = n;
-          n.loaded = !0;
-          n.version = '2.0';
-          n.queue = [];
-          t = b.createElement(e);
-          t.async = !0;
-          t.src = v;
-          s = b.getElementsByTagName(e)[0];
-          s.parentNode.insertBefore(t, s);
-        })(window, document, 'script', 'https://connect.facebook.net/en_US/fbevents.js');
+        var urlFbclid = '';
+        try {
+          urlFbclid = new URLSearchParams(window.location.search).get('fbclid') || '';
+        } catch (_e0) {}
 
-        window.fbq('init', pixelId);
-        window.fbq('track', 'PageView');
-        window.fbq('track', 'ViewContent', {
+        function sendServerTrack(eventName, eventId, customData) {
+          try {
+            fetch('/api/track', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              credentials: 'same-origin',
+              keepalive: true,
+              body: JSON.stringify({
+                eventName: eventName,
+                eventId: eventId,
+                pageUrl: window.location.href,
+                fbclid: urlFbclid,
+                customData: customData || {},
+              }),
+            }).catch(function () {});
+          } catch (_e1) {}
+        }
+
+        // Expose helper so InitiateCheckout in the form script can also fire deduplicated CAPI
+        window.__trackMetaEvent = function (eventName, customData) {
+          var eid = makeEventId();
+          if (typeof window.fbq === 'function') {
+            window.fbq('track', eventName, customData || {}, { eventID: eid });
+          }
+          sendServerTrack(eventName, eid, customData || {});
+        };
+
+        // 2. Initialize Meta Pixel + fire deduplicated Browser & Server PageView + ViewContent
+        if (pixelId) {
+          !(function (f, b, e, v, n, t, s) {
+            if (f.fbq) return;
+            n = f.fbq = function () {
+              n.callMethod ? n.callMethod.apply(n, arguments) : n.queue.push(arguments);
+            };
+            if (!f._fbq) f._fbq = n;
+            n.push = n;
+            n.loaded = !0;
+            n.version = '2.0';
+            n.queue = [];
+            t = b.createElement(e);
+            t.async = !0;
+            t.src = v;
+            s = b.getElementsByTagName(e)[0];
+            s.parentNode.insertBefore(t, s);
+          })(window, document, 'script', 'https://connect.facebook.net/en_US/fbevents.js');
+
+          window.fbq('init', pixelId);
+        }
+
+        var pvId = makeEventId();
+        var vcId = makeEventId();
+        var vcData = {
           content_ids: [productId],
           content_name: productName,
           content_type: 'product',
           value: unitPrice,
           currency: currency,
-        });
+        };
+
+        if (typeof window.fbq === 'function') {
+          window.fbq('track', 'PageView', {}, { eventID: pvId });
+          window.fbq('track', 'ViewContent', vcData, { eventID: vcId });
+        }
+
+        // Slight 350ms delay lets fbevents.js set the _fbp cookie first on first-time visits
+        setTimeout(function () {
+          sendServerTrack('PageView', pvId, {});
+          sendServerTrack('ViewContent', vcId, vcData);
+        }, 350);
       })();
     </script>
     {
@@ -501,8 +553,6 @@ const discountPercent =
         var submitLabel = document.getElementById('submit-label');
         var errorBanner = document.getElementById('form-error');
         var successPanel = document.getElementById('order-success');
-        var receiptOrderId = document.getElementById('receipt-order-id');
-        var receiptTotal = document.getElementById('receipt-total');
         var resetBtn = document.getElementById('reset-order-btn');
 
         var qtyInput = document.getElementById('field-quantity');
@@ -522,7 +572,6 @@ const discountPercent =
 
         var isSubmitting = false;
         var checkoutTracked = false;
-        var firedOrderIds = {};
 
         // Populate hidden tracking inputs from current URL & referrer
         try {
@@ -597,21 +646,24 @@ const discountPercent =
           shippingRadios[i].addEventListener('change', updateSummary);
         }
 
-        // Fire browser InitiateCheckout once when user starts filling the form
+        // Fire deduplicated Browser + Server InitiateCheckout once when user starts filling the form
         form.addEventListener(
           'focusin',
           function () {
             if (checkoutTracked) return;
             checkoutTracked = true;
-            if (typeof window.fbq === 'function') {
-              window.fbq('track', 'InitiateCheckout', {
-                content_ids: [productId],
-                content_name: productName,
-                content_type: 'product',
-                value: updateSummary(),
-                currency: configuredCurrency,
-                num_items: getClampedQty(),
-              });
+            var icData = {
+              content_ids: [productId],
+              content_name: productName,
+              content_type: 'product',
+              value: updateSummary(),
+              currency: configuredCurrency,
+              num_items: getClampedQty(),
+            };
+            if (typeof window.__trackMetaEvent === 'function') {
+              window.__trackMetaEvent('InitiateCheckout', icData);
+            } else if (typeof window.fbq === 'function') {
+              window.fbq('track', 'InitiateCheckout', icData);
             }
           },
           { passive: true }

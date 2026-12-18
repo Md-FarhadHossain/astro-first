@@ -11,6 +11,6 @@
     "crons": ["*/5 * * * *"]
   },
   "vars": {
-    "META_GRAPH_API_VERSION": "v24.0"
+    "META_GRAPH_API_VERSION": "v22.0"
   }
 }
