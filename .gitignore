@@ -34,3 +34,5 @@ workers/*/.wrangler/
 # macOS / Windows artifacts
 .DS_Store
 Thumbs.db
+
+worker-configuration.d.ts

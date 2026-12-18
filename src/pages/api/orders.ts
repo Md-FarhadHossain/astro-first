@@ -86,12 +86,15 @@ export const POST: APIRoute = async ({ request, locals }) => {
     return jsonResponse({ ok: false, error: parsedBody.error }, parsedBody.status);
   }
 
+  const runtimeEnv = env as unknown as Record<string, unknown>;
+
   const productConfig = resolveProductConfig({
-    PRODUCT_NAME: typeof env.PRODUCT_NAME === 'string' ? env.PRODUCT_NAME : undefined,
-    PRODUCT_PRICE: typeof env.PRODUCT_PRICE === 'string' ? env.PRODUCT_PRICE : undefined,
-    PRODUCT_CURRENCY: typeof env.PRODUCT_CURRENCY === 'string' ? env.PRODUCT_CURRENCY : undefined,
+    PRODUCT_NAME: typeof runtimeEnv.PRODUCT_NAME === 'string' ? runtimeEnv.PRODUCT_NAME : undefined,
+    PRODUCT_PRICE: typeof runtimeEnv.PRODUCT_PRICE === 'string' ? runtimeEnv.PRODUCT_PRICE : undefined,
+    PRODUCT_CURRENCY:
+      typeof runtimeEnv.PRODUCT_CURRENCY === 'string' ? runtimeEnv.PRODUCT_CURRENCY : undefined,
     PHONE_COUNTRY_CODE:
-      typeof env.PHONE_COUNTRY_CODE === 'string' ? env.PHONE_COUNTRY_CODE : undefined,
+      typeof runtimeEnv.PHONE_COUNTRY_CODE === 'string' ? runtimeEnv.PHONE_COUNTRY_CODE : undefined,
   });
 
   // 1. Validate & sanitize input (includes hidden honeypot check)
@@ -161,8 +164,8 @@ export const POST: APIRoute = async ({ request, locals }) => {
   }
 
   // Verify database secrets exist before attempting connection
-  const tursoUrl = typeof env.TURSO_URL === 'string' ? env.TURSO_URL : '';
-  const tursoToken = typeof env.TURSO_TOKEN === 'string' ? env.TURSO_TOKEN : '';
+  const tursoUrl = typeof runtimeEnv.TURSO_URL === 'string' ? runtimeEnv.TURSO_URL : '';
+  const tursoToken = typeof runtimeEnv.TURSO_TOKEN === 'string' ? runtimeEnv.TURSO_TOKEN : '';
   if (!tursoUrl || !tursoToken) {
     console.error('[Orders API] Missing TURSO_URL or TURSO_TOKEN configuration.');
     return jsonResponse(
@@ -249,13 +252,16 @@ export const POST: APIRoute = async ({ request, locals }) => {
   //    5-minute Cron Retry Worker picks it up automatically.
   const metaConfig: MetaCapiConfig = {
     pixelId:
-      (typeof env.META_PIXEL_ID === 'string' && env.META_PIXEL_ID) ||
-      (typeof env.PUBLIC_META_PIXEL_ID === 'string' && env.PUBLIC_META_PIXEL_ID) ||
+      (typeof runtimeEnv.META_PIXEL_ID === 'string' && runtimeEnv.META_PIXEL_ID) ||
+      (typeof runtimeEnv.PUBLIC_META_PIXEL_ID === 'string' && runtimeEnv.PUBLIC_META_PIXEL_ID) ||
       '',
-    accessToken: typeof env.META_ACCESS_TOKEN === 'string' ? env.META_ACCESS_TOKEN : '',
-    testEventCode: typeof env.TEST_EVENT_CODE === 'string' ? env.TEST_EVENT_CODE : null,
+    accessToken: typeof runtimeEnv.META_ACCESS_TOKEN === 'string' ? runtimeEnv.META_ACCESS_TOKEN : '',
+    testEventCode:
+      typeof runtimeEnv.TEST_EVENT_CODE === 'string' ? runtimeEnv.TEST_EVENT_CODE : null,
     graphApiVersion:
-      typeof env.META_GRAPH_API_VERSION === 'string' ? env.META_GRAPH_API_VERSION : null,
+      typeof runtimeEnv.META_GRAPH_API_VERSION === 'string'
+        ? runtimeEnv.META_GRAPH_API_VERSION
+        : null,
   };
 
   const clientForBackground = dbClient;

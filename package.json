@@ -12,7 +12,8 @@
     "deploy:cron": "wrangler deploy --config workers/capi-retry/wrangler.jsonc",
     "build:cron": "wrangler deploy --dry-run --outdir dist-cron --config workers/capi-retry/wrangler.jsonc",
     "dev:cron": "wrangler dev --config workers/capi-retry/wrangler.jsonc --test-scheduled",
-    "test": "node --experimental-strip-types tests/verify.test.ts"
+    "test": "node --experimental-strip-types tests/verify.test.ts",
+    "generate-types": "cf workers types"
   },
   "dependencies": {
     "@astrojs/cloudflare": "^15.0.0",
@@ -22,7 +23,7 @@
   "devDependencies": {
     "@astrojs/check": "^0.9.12",
     "@cloudflare/workers-types": "^5.20261210.1",
-    "cf": "^1.1.0",
+    "cf": "^1.2.0",
     "typescript": "^6.0.3",
     "wrangler": "^4.173.1"
   }

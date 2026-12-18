@@ -40,17 +40,27 @@ const discountPercent =
     {/* Meta Pixel Base Code + PageView + fbclid -> _fbc Cookie Persistence */}
     <script is:inline define:vars={{ pixelId }}>
       (function () {
-        // 1. If visitor arrived with ?fbclid=..., persist _fbc cookie (90-day expiry per Meta spec)
+        // 1. If visitor arrived with ?fbclid=..., persist/update _fbc cookie (90-day expiry per Meta spec)
         //    so both browser Pixel and server Conversions API receive matching click attribution.
+        //    Updates _fbc if missing OR if the user clicked a newer ad with a different fbclid.
         try {
           var params = new URLSearchParams(window.location.search);
           var fbclid = params.get('fbclid');
-          var hasFbc = /(?:^|;\s*)_fbc=/.test(document.cookie);
-          if (fbclid && /^[A-Za-z0-9._\-~]+$/.test(fbclid) && !hasFbc) {
-            var fbcVal = 'fb.1.' + Date.now() + '.' + fbclid;
-            var expires = new Date(Date.now() + 90 * 24 * 60 * 60 * 1000).toUTCString();
-            document.cookie =
-              '_fbc=' + encodeURIComponent(fbcVal) + '; expires=' + expires + '; path=/; SameSite=Lax';
+          if (fbclid && /^[A-Za-z0-9._\-~]+$/.test(fbclid)) {
+            var existingMatch = document.cookie.match(/(?:^|;\s*)_fbc=([^;]+)/);
+            var existingFbc = existingMatch ? decodeURIComponent(existingMatch[1]) : '';
+            if (!existingFbc || existingFbc.slice(-(fbclid.length + 1)) !== '.' + fbclid) {
+              var fbcVal = 'fb.1.' + Date.now() + '.' + fbclid;
+              var expires = new Date(Date.now() + 90 * 24 * 60 * 60 * 1000).toUTCString();
+              var secureAttr = window.location.protocol === 'https:' ? '; Secure' : '';
+              document.cookie =
+                '_fbc=' +
+                encodeURIComponent(fbcVal) +
+                '; expires=' +
+                expires +
+                '; path=/; SameSite=Lax' +
+                secureAttr;
+            }
           }
         } catch (_err) {
           // Ignore storage/cookie restrictions in strict privacy modes
