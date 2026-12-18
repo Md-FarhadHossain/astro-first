@@ -247,8 +247,10 @@ export const POST: APIRoute = async ({ request, locals }) => {
   // 6. Dispatch Meta Conversions API Purchase event asynchronously inside `waitUntil`.
   const metaConfig: MetaCapiConfig = {
     pixelId:
-      (typeof runtimeEnv.META_PIXEL_ID === 'string' && runtimeEnv.META_PIXEL_ID) ||
-      (typeof runtimeEnv.PUBLIC_META_PIXEL_ID === 'string' && runtimeEnv.PUBLIC_META_PIXEL_ID) ||
+      (typeof runtimeEnv.META_PIXEL_ID === 'string' && runtimeEnv.META_PIXEL_ID.trim()) ||
+      (typeof runtimeEnv.PUBLIC_META_PIXEL_ID === 'string' &&
+        runtimeEnv.PUBLIC_META_PIXEL_ID.trim()) ||
+      productConfig.metaPixelId ||
       '',
     accessToken: typeof runtimeEnv.META_ACCESS_TOKEN === 'string' ? runtimeEnv.META_ACCESS_TOKEN : '',
     testEventCode:

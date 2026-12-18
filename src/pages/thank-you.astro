@@ -6,6 +6,7 @@ const pixelId =
   (import.meta.env.PUBLIC_META_PIXEL_ID ??
     process.env.PUBLIC_META_PIXEL_ID ??
     process.env.META_PIXEL_ID ??
+    PRODUCT_CONFIG.metaPixelId ??
     '').trim();
 ---
 

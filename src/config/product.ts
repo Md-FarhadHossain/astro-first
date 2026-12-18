@@ -9,6 +9,7 @@ export interface ProductConfig {
   readonly id: string;
   readonly postId: string;
   readonly postType: string;
+  readonly metaPixelId: string;
   readonly name: string;
   readonly subtitle: string;
   readonly category: string;
@@ -31,6 +32,7 @@ export const PRODUCT_CONFIG: ProductConfig = {
   id: '973',
   postId: '913',
   postType: 'product',
+  metaPixelId: '28332096559739173',
   name: 'Profit First for F-Commerce',
   subtitle: 'Hardcover Edition — Build a Cash-Rich Online Business',
   category: 'Books',
