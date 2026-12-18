@@ -703,44 +703,22 @@ const discountPercent =
               return;
             }
 
-            // Fire Meta Pixel Purchase with matching `{ eventID: result.orderId }` for deduplication
+            // Redirect to /thank-you where browser Meta Pixel fires deduplicated Purchase
+            // (`{ eventID: orderId }`) without risking browser cancellation during navigation.
             var orderId = String(result.orderId || '');
             var value = Number(result.value);
             var currency = String(result.currency || configuredCurrency);
 
-            if (orderId && !firedOrderIds[orderId]) {
-              firedOrderIds[orderId] = true;
-              if (typeof window.fbq === 'function') {
-                window.fbq(
-                  'track',
-                  'Purchase',
-                  {
-                    value: value,
-                    currency: currency,
-                    content_ids: [productId],
-                    content_name: productName,
-                    content_type: 'product',
-                    num_items: qty,
-                    order_id: orderId,
-                  },
-                  { eventID: orderId }
-                );
-              }
-            }
-
-            // Display clear success confirmation
-            if (receiptOrderId) receiptOrderId.textContent = orderId;
-            if (receiptTotal) {
-              receiptTotal.textContent = currencySymbol + value + ' (' + currency + ')';
-            }
-            form.hidden = true;
-            if (successPanel) {
-              successPanel.hidden = false;
-              successPanel.scrollIntoView({ behavior: 'smooth', block: 'center' });
-            }
+            var tyParams = new URLSearchParams({
+              orderId: orderId,
+              value: String(value),
+              currency: currency,
+              qty: String(qty),
+            });
+            window.location.href = '/thank-you?' + tyParams.toString();
+            return;
           } catch (_netErr) {
             showError('Network connection interrupted. Please tap Place Order again.');
-          } finally {
             setSubmittingState(false);
           }
         });

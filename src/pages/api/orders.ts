@@ -10,8 +10,10 @@ import {
   type NewOrderRow,
 } from '../../lib/db.ts';
 import {
+  buildPurchaseCapiPayload,
   deliverOrderCapiAndRecord,
   extractMetaCookies,
+  sendCapiRequest,
   type MetaCapiConfig,
 } from '../../lib/meta-capi.ts';
 import { validateOrderInput } from '../../lib/validation.ts';
@@ -163,16 +165,12 @@ export const POST: APIRoute = async ({ request, locals }) => {
     }
   }
 
-  // Verify database secrets exist before attempting connection
-  const tursoUrl = typeof runtimeEnv.TURSO_URL === 'string' ? runtimeEnv.TURSO_URL : '';
-  const tursoToken = typeof runtimeEnv.TURSO_TOKEN === 'string' ? runtimeEnv.TURSO_TOKEN : '';
-  if (!tursoUrl || !tursoToken) {
-    console.error('[Orders API] Missing TURSO_URL or TURSO_TOKEN configuration.');
-    return jsonResponse(
-      { ok: false, error: 'Order service is temporarily unavailable. Please try again shortly.' },
-      500
-    );
-  }
+  // 5. Try to save the order to Turso if configured & table exists.
+  //    In testing mode (no DB configured or migration not yet run), continue without failing
+  //    so the thank-you redirect and Meta CAPI Purchase event can still be tested end-to-end.
+  const tursoUrl = typeof runtimeEnv.TURSO_URL === 'string' ? runtimeEnv.TURSO_URL.trim() : '';
+  const tursoToken =
+    typeof runtimeEnv.TURSO_TOKEN === 'string' ? runtimeEnv.TURSO_TOKEN.trim() : '';
 
   const itemsJson = JSON.stringify([
     {
@@ -229,27 +227,24 @@ export const POST: APIRoute = async ({ request, locals }) => {
     itemsJson,
   };
 
-  // 5. SAVE THE ORDER FIRST with `capi_status = 'pending'`.
-  //    Nothing else happens unless this insert succeeds.
-  let dbClient;
-  try {
-    dbClient = createTursoClient({ url: tursoUrl, authToken: tursoToken });
-    await insertPendingOrder(dbClient, newOrderRow);
-  } catch (err) {
-    const errMsg = err instanceof Error ? err.message : 'Unknown DB error';
-    console.error(`[Orders API] Failed to save order_id=${orderId}: ${errMsg}`);
-    return jsonResponse(
-      {
-        ok: false,
-        error: 'We could not save your order right now. Please check your connection and try again.',
-      },
-      500
-    );
+  let dbClient: ReturnType<typeof createTursoClient> | null = null;
+  let dbSaved = false;
+  if (tursoUrl && tursoToken) {
+    try {
+      dbClient = createTursoClient({ url: tursoUrl, authToken: tursoToken });
+      await insertPendingOrder(dbClient, newOrderRow);
+      dbSaved = true;
+    } catch (err) {
+      const errMsg = err instanceof Error ? err.message : 'Unknown DB error';
+      console.warn(
+        `[Orders API] Skipping DB save for order_id=${orderId} (testing/unmigrated DB): ${errMsg}`
+      );
+    }
+  } else {
+    console.info(`[Orders API] No DB credentials set; running in stateless CAPI test mode.`);
   }
 
   // 6. Dispatch Meta Conversions API Purchase event asynchronously inside `waitUntil`.
-  //    If this fails or times out, the row remains `capi_status = 'pending'` and the
-  //    5-minute Cron Retry Worker picks it up automatically.
   const metaConfig: MetaCapiConfig = {
     pixelId:
       (typeof runtimeEnv.META_PIXEL_ID === 'string' && runtimeEnv.META_PIXEL_ID) ||
@@ -264,16 +259,28 @@ export const POST: APIRoute = async ({ request, locals }) => {
         : null,
   };
 
-  const clientForBackground = dbClient;
-  const backgroundTask = deliverOrderCapiAndRecord(
-    clientForBackground,
-    newOrderRow,
-    metaConfig,
-    productConfig
-  ).catch((err) => {
-    const errMsg = err instanceof Error ? err.message : String(err);
-    console.error(`[Orders API] Unexpected background CAPI error order_id=${orderId}: ${errMsg}`);
-  });
+  const backgroundTask = (async () => {
+    try {
+      if (dbSaved && dbClient) {
+        await deliverOrderCapiAndRecord(dbClient, newOrderRow, metaConfig, productConfig);
+      } else {
+        const payload = await buildPurchaseCapiPayload(
+          newOrderRow,
+          productConfig,
+          metaConfig.testEventCode
+        );
+        const result = await sendCapiRequest(payload, metaConfig);
+        if (result.ok) {
+          console.info(`[Meta CAPI] Delivered (no-db) event_id=${orderId} ${result.summary}`);
+        } else {
+          console.warn(`[Meta CAPI] Failed (no-db) event_id=${orderId} ${result.summary}`);
+        }
+      }
+    } catch (err) {
+      const errMsg = err instanceof Error ? err.message : String(err);
+      console.error(`[Orders API] Unexpected background CAPI error order_id=${orderId}: ${errMsg}`);
+    }
+  })();
 
   if (locals?.cfContext && typeof locals.cfContext.waitUntil === 'function') {
     locals.cfContext.waitUntil(backgroundTask);
