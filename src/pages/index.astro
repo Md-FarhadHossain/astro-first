@@ -37,8 +37,17 @@ const discountPercent =
     />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
 
-    {/* Meta Pixel Base Code + PageView + fbclid -> _fbc Cookie Persistence */}
-    <script is:inline define:vars={{ pixelId }}>
+    {/* Meta Pixel Base Code + PageView + ViewContent + fbclid -> _fbc Cookie Persistence */}
+    <script
+      is:inline
+      define:vars={{
+        pixelId,
+        productId: PRODUCT_CONFIG.id,
+        productName: PRODUCT_CONFIG.name,
+        unitPrice: PRODUCT_CONFIG.unitPrice,
+        currency: PRODUCT_CONFIG.currency,
+      }}
+    >
       (function () {
         // 1. If visitor arrived with ?fbclid=..., persist/update _fbc cookie (90-day expiry per Meta spec)
         //    so both browser Pixel and server Conversions API receive matching click attribution.
@@ -88,6 +97,13 @@ const discountPercent =
 
         window.fbq('init', pixelId);
         window.fbq('track', 'PageView');
+        window.fbq('track', 'ViewContent', {
+          content_ids: [productId],
+          content_name: productName,
+          content_type: 'product',
+          value: unitPrice,
+          currency: currency,
+        });
       })();
     </script>
     {
